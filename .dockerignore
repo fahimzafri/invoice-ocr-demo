@@ -1,0 +1,12 @@
+.venv
+.env
+.env.example
+.git
+data
+**/__pycache__
+**/.pytest_cache
+frontend/node_modules
+frontend/dist
+eval/results
+*.md
+!README.md

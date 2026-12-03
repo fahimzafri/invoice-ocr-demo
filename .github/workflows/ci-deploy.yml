@@ -1,0 +1,65 @@
+# Tests on every push / PR. Deploys to Cloud Run on push to main.
+#
+# GitHub -> GCP auth uses Workload Identity Federation (no JSON key stored anywhere).
+# The OpenRouter key lives ONLY in GCP Secret Manager; Cloud Run reads it at runtime,
+# so GitHub never sees it. One-time setup: see "Deploy from GitHub" in README.md.
+name: ci-deploy
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: pip install -r backend/requirements.txt pytest
+      - run: python -m pytest -q
+        working-directory: backend
+      - uses: actions/setup-node@v4
+        with: { node-version: "22" }
+      - run: npm ci && npx tsc --noEmit && npm run build
+        working-directory: frontend
+
+  deploy:
+    needs: test
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && vars.GCP_PROJECT_ID != ''
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write   # for Workload Identity Federation
+    concurrency: deploy-cloudrun
+    steps:
+      - uses: actions/checkout@v4
+      - uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: ${{ secrets.GCP_WORKLOAD_IDENTITY_PROVIDER }}
+          service_account: ${{ secrets.GCP_DEPLOYER_SA }}
+      - uses: google-github-actions/setup-gcloud@v2
+      - name: Deploy to Cloud Run
+        env:
+          PROJECT: ${{ vars.GCP_PROJECT_ID }}
+          REGION: ${{ vars.GCP_REGION || 'asia-northeast1' }}
+          SERVICE: ${{ vars.CLOUD_RUN_SERVICE || 'invoice-intake' }}
+          LLM_MODEL: ${{ vars.LLM_MODEL || 'google/gemini-3.8-flash' }}
+        # Same flags and reasons as deploy/deploy-cloudrun.sh.
+        run: |
+          gcloud run deploy "$SERVICE" \
+            --project "$PROJECT" --region "$REGION" \
+            --source . \
+            --port 8000 --cpu 1 --memory 1Gi \
+            --min-instances 0 --max-instances 1 --no-cpu-throttling \
+            --concurrency 40 --timeout 300 \
+            --service-account "${SERVICE}-sa@${PROJECT}.iam.gserviceaccount.com" \
+            --set-secrets OPENROUTER_API_KEY=openrouter-api-key:latest \
+            --set-env-vars "LLM_MODEL=${LLM_MODEL},EXTRACTION_WORKERS=4,MAX_UPLOAD_MB=10" \
+            --allow-unauthenticated
+          gcloud run services describe "$SERVICE" --project "$PROJECT" --region "$REGION" --format 'value(status.url)'

@@ -1,0 +1,274 @@
+[
+ {
+  "file": "invoice_01.pdf",
+  "invoice_number": "YM-2026-0107",
+  "partner_code": "P-1001",
+  "issue_date": "2026-01-07",
+  "due_date": "2026-02-28",
+  "line_amounts": [
+   150000,
+   136000,
+   18000
+  ],
+  "subtotal": 304000,
+  "tax_by_code": {
+   "T10": 30400
+  },
+  "total": 334400,
+  "expected_status": "READY",
+  "expected_issue": null,
+  "expected_outcome": "register",
+  "note": "text PDF, no units printed"
+ },
+ {
+  "file": "invoice_02.pdf",
+  "invoice_number": "OSK-26-0112",
+  "partner_code": "P-1004",
+  "issue_date": "2026-01-12",
+  "due_date": "2026-02-20",
+  "line_amounts": [
+   5580,
+   7420,
+   9520,
+   11880,
+   14500,
+   17380,
+   20520,
+   23920,
+   27580,
+   31500,
+   35680,
+   40120,
+   44820,
+   49780,
+   55000,
+   60480,
+   66220,
+   72220,
+   78480,
+   85000,
+   91780,
+   98820,
+   106120,
+   113680,
+   121500,
+   129580
+  ],
+  "subtotal": 1419080,
+  "tax_by_code": {
+   "T10": 141908
+  },
+  "total": 1560988,
+  "expected_status": "READY",
+  "expected_issue": null,
+  "expected_outcome": "register",
+  "note": "2 pages, 26 lines"
+ },
+ {
+  "file": "invoice_03.pdf",
+  "invoice_number": "TF-2026-0115",
+  "partner_code": "P-1003",
+  "issue_date": "2026-01-15",
+  "due_date": "2026-02-15",
+  "line_amounts": [
+   67200,
+   36000,
+   8640,
+   3500
+  ],
+  "subtotal": 115340,
+  "tax_by_code": {
+   "T10": 3950,
+   "T08": 6067
+  },
+  "total": 125357,
+  "expected_status": "READY",
+  "expected_issue": null,
+  "expected_outcome": "register",
+  "note": "mixed 8%/10%, floor"
+ },
+ {
+  "file": "invoice_04.jpg",
+  "invoice_number": "SATO-260118",
+  "partner_code": "P-1002",
+  "issue_date": "2026-01-18",
+  "due_date": "2026-03-31",
+  "line_amounts": [
+   72000,
+   147000
+  ],
+  "subtotal": 219000,
+  "tax_by_code": {
+   "T10": 21900
+  },
+  "total": 240900,
+  "expected_status": "READY",
+  "expected_issue": "HANDWRITTEN_NOTE",
+  "expected_outcome": "register",
+  "note": "receipt stamp 受領 1/20"
+ },
+ {
+  "file": "invoice_05.jpg",
+  "invoice_number": "MIT-2026-011",
+  "partner_code": "P-1005",
+  "issue_date": "2026-01-20",
+  "due_date": "2026-02-28",
+  "line_amounts": [
+   280000,
+   72000,
+   45000
+  ],
+  "subtotal": 397000,
+  "tax_by_code": {
+   "T10": 39700
+  },
+  "total": 436700,
+  "expected_status": "READY",
+  "expected_issue": null,
+  "expected_outcome": "register",
+  "note": "lump-sum lines"
+ },
+ {
+  "file": "invoice_06.jpg",
+  "invoice_number": "YM-2026-0122",
+  "partner_code": "P-1001",
+  "issue_date": "2026-01-22",
+  "due_date": "2026-02-28",
+  "line_amounts": [
+   68000,
+   25000
+  ],
+  "subtotal": 93000,
+  "tax_by_code": {
+   "T10": 9300
+  },
+  "total": 102300,
+  "expected_status": "READY",
+  "expected_issue": null,
+  "expected_outcome": "register",
+  "note": "supplier printed as alias ヤマダ製作所"
+ },
+ {
+  "file": "invoice_07.jpg",
+  "invoice_number": "YM-2026-0107",
+  "partner_code": "P-1001",
+  "issue_date": "2026-01-07",
+  "due_date": "2026-02-28",
+  "line_amounts": [
+   150000,
+   136000,
+   18000
+  ],
+  "subtotal": 304000,
+  "tax_by_code": {
+   "T10": 30400
+  },
+  "total": 334400,
+  "expected_status": "NEEDS_REVIEW",
+  "expected_issue": "DUPLICATE_INVOICE",
+  "expected_outcome": "reject",
+  "note": "rescan of invoice_01"
+ },
+ {
+  "file": "invoice_08.jpg",
+  "invoice_number": "TF-2026-0125",
+  "partner_code": "P-1003",
+  "issue_date": "2026-01-25",
+  "due_date": "2026-02-25",
+  "line_amounts": [
+   103200,
+   6800
+  ],
+  "subtotal": 110000,
+  "tax_by_code": {
+   "T10": 680,
+   "T08": 8256
+  },
+  "total": 118936,
+  "expected_status": "NEEDS_REVIEW",
+  "expected_issue": "HANDWRITTEN_CHANGE",
+  "expected_outcome": "register_after_decision",
+  "note": "handwritten due date change to 3/15"
+ },
+ {
+  "file": "invoice_09.pdf",
+  "invoice_number": "OSK-26-0128",
+  "partner_code": "P-1004",
+  "issue_date": "2026-01-28",
+  "due_date": "2026-02-20",
+  "line_amounts": [
+   101121,
+   32967
+  ],
+  "subtotal": 134088,
+  "tax_by_code": {
+   "T10": 13408
+  },
+  "total": 147497,
+  "expected_status": "NEEDS_REVIEW",
+  "expected_issue": "TOTAL_MISMATCH",
+  "expected_outcome": "reject",
+  "note": "supplier error: correct total 147,496"
+ },
+ {
+  "file": "invoice_10.jpg",
+  "invoice_number": "SSL-2026-0203",
+  "partner_code": null,
+  "issue_date": "2026-02-03",
+  "due_date": "2026-03-31",
+  "line_amounts": [
+   120000,
+   74800
+  ],
+  "subtotal": 194800,
+  "tax_by_code": {
+   "T10": 19480
+  },
+  "total": 214280,
+  "expected_status": "NEEDS_REVIEW",
+  "expected_issue": "PARTNER_NOT_FOUND",
+  "expected_outcome": "hold",
+  "note": "新星ロジスティクス not in master"
+ },
+ {
+  "file": "invoice_11.jpg",
+  "invoice_number": "SATO-260205",
+  "partner_code": "P-1002",
+  "issue_date": "2026-02-05",
+  "due_date": "2026-03-31",
+  "line_amounts": [
+   34500,
+   79200
+  ],
+  "subtotal": 113700,
+  "tax_by_code": {
+   "T10": 11370
+  },
+  "total": 125070,
+  "expected_status": "READY",
+  "expected_issue": null,
+  "expected_outcome": "register",
+  "note": "令和8年 dates"
+ },
+ {
+  "file": "invoice_12.jpg",
+  "invoice_number": "MIT-2026-014",
+  "partner_code": "P-1005",
+  "issue_date": "2026-02-10",
+  "due_date": "2026-03-31",
+  "line_amounts": [
+   450000,
+   120000,
+   -30000
+  ],
+  "subtotal": 540000,
+  "tax_by_code": {
+   "T10": 54000
+  },
+  "total": 594000,
+  "expected_status": "READY",
+  "expected_issue": null,
+  "expected_outcome": "register",
+  "note": "△30,000 discount line"
+ }
+]
