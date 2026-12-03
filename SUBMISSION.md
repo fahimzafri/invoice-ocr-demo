@@ -3,7 +3,7 @@
 - Name: Fahim Zafri
 - Submission date 2026-12-4
 - Hours actually spent: 5
-- Live demo: <!-- TODO: https://invoice-intake-<project-number>.asia-northeast1.run.app --> (Google Cloud Run; data resets when idle. Click *Load sample invoices* to start.)
+- Live demo: https://invoice-intake-480803210269.asia-northeast1.run.app (Google Cloud Run; data resets when idle. Click *Load sample invoices* to start.)
 - Repository: https://github.com/fahimzafri/invoice-ocr-demo
 - Run locally: `cp .env.example .env` (add an OpenRouter key), then `python run.py` or `docker compose up --build`, and open http://localhost:8000. Details in README.md.
 
