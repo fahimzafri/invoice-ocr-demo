@@ -50,7 +50,10 @@ def main() -> None:
     build_frontend_if_missing()
 
     accounting = None
-    if os.environ.get("START_ACCOUNTING_API", "1") == "1":
+    if wait_for(f"http://127.0.0.1:{ACCOUNTING_PORT}/health", timeout=1):
+        # Someone (e.g. a reviewer) already runs their own accounting_api.py: use that one.
+        print(f"> accounting API already running on :{ACCOUNTING_PORT}, using it")
+    elif os.environ.get("START_ACCOUNTING_API", "1") == "1":
         print(f"> starting mock accounting API on :{ACCOUNTING_PORT}")
         accounting = subprocess.Popen([sys.executable, str(ROOT / "accounting_api.py")], cwd=ROOT)
         if not wait_for(f"http://127.0.0.1:{ACCOUNTING_PORT}/health"):

@@ -33,7 +33,8 @@ docker compose up --build
 Open **http://localhost:8000** and click **Load sample invoices**.
 
 `run.py` starts the unmodified `accounting_api.py` on :8080 as a child process, builds the UI
-on first run if needed, and serves the app on :8000.
+on first run if needed, and serves the app on :8000. If an accounting API is already running on
+:8080 (for example your own copy of `accounting_api.py`), it uses that one instead.
 
 ## Using it
 
