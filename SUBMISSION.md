@@ -1,18 +1,18 @@
 # Submission
 
 - Name: Fahim Zafri
-- Submission date 2026-12-4
+- Submission date (YYYY-MM-DD): 2026-12-04
 - Hours actually spent: 5
-- Live demo: https://invoice-intake-480803210269.asia-northeast1.run.app (Google Cloud Run; data resets when idle. Click *Load sample invoices* to start.)
-- Repository: https://github.com/fahimzafri/invoice-ocr-demo
-- Run locally: `cp .env.example .env` (add an OpenRouter key), then `python run.py` or `docker compose up --build`, and open http://localhost:8000. Details in README.md.
+- Repository / how to run it: https://github.com/fahimzafri/invoice-ocr-demo
+  - **Live demo:** https://invoice-intake-480803210269.asia-northeast1.run.app (Google Cloud Run, Tokyo). Click *Load sample invoices*. Data resets when the service is idle, and the first visit after a quiet period takes a few seconds to start.
+  - **Screenshots** (in case the demo is asleep or reset): [docs/screenshots](docs/screenshots/README.md)
+  - **Locally:** `cp .env.example .env` (add an OpenRouter key), then `python run.py` (or `docker compose up --build`), and open http://localhost:8000. `run.py` also starts the unmodified `accounting_api.py`. Details in README.md.
 
 ## 1. Understanding the request
 
-**What the client described:** staff type every invoice by hand; month-end close means overtime; a typo nearly caused a double payment. "Can AI read the invoices and enter them?"
-Also Mr. Seiichi Yamashita said that the invoices can be handwritten or of different layouts too
+**What the client described:** staff type every invoice by hand; month-end close means overtime; a typo nearly caused a double payment. "Can AI read the invoices and enter them?" Mr. Yamashita also notes that layouts differ by supplier, that invoices arrive as PDFs and copier scans, and that people sometimes write on them by hand. He wants to keep the current accounting system and to "see something working first".
 
-**What I set out to solve:** the costly failure is not slow typing but **a wrong or duplicate payment entering the books**. The near-miss in the email is the real requirement. So the goal is *fewer keystrokes without lowering accuracy*: the AI does the reading, deterministic checks decide what can be trusted, and a person stays accountable for every registration (A proper Human in the Loop system). A system that is 95% automated but occasionally registers a wrong amount is worse than what they have today, because the errors stop being visible.
+**What I set out to solve:** the costly failure is not slow typing but **a wrong or duplicate payment entering the books**. The near-miss in the email is the real requirement. So the goal is *fewer keystrokes without lowering accuracy*: the AI does the reading, deterministic checks decide what can be trusted, and a person stays accountable for every registration (a human-in-the-loop system). A system that is 95% automated but occasionally registers a wrong amount is worse than what they have today, because the errors stop being visible.
 
 That shaped three decisions: (1) the AI's output is never trusted on its own; every invoice is cross-checked against itself, the partner master and the accounting system; (2) problems are explained to the reviewer in plain terms rather than silently "fixed"; (3) duplicate detection is a first-class feature, not an afterthought.
 
@@ -61,16 +61,18 @@ file ─► ingest ─► LLM (transcribe) ─► normalize (Python) ─► vali
 - **PDF text layer + image together.** For text PDFs the text layer is passed as authoritative characters and the image for layout, which removes OCR risk for those files.
 - **Validation is independent of the model.** I never ask the LLM whether its own output is right. The invoice must agree with itself (lines → subtotal → tax → total → header box), with the partner master, and with history.
 - **Severity drives routing:** *error* blocks approval; *warning* allows approval but excludes the invoice from bulk approval; *info* is just a note.
+- **Japanese text is handled by normalisation, not tokenisation.** The hard part of Japanese invoices is how values are *written*, not word boundaries. So instead of a tokenizer (MeCab/Sudachi) or chunking, the Python layer handles: full-width digits, 令和/平成 eras, △/▲ negatives, `¥110,000-` and `金…円也` amount styles, kanji numerals (壱拾万), and company-name variants (㈱ / (株) / 株式会社 in front or behind, half-width kana, 髙→高). An invoice is 1–3 pages, so every page goes into one request and a table that continues on page 2 stays whole (invoice_02). *Rejected:* tokenizers and chunking, because they solve search and long-document problems this task doesn't have.
 - **FastAPI + React/TypeScript, SQLite, one container on Cloud Run** (max 1 instance, since the mock API is in-memory). *Rejected:* separate services (more moving parts, the same single-instance constraint), Firestore / Cloud SQL (cost and setup for a demo whose accounting backend resets anyway).
+- **Deployment:** Cloud Run in Tokyo (closest to the client and keeps invoice data in Japan), scaling to zero. The OpenRouter key lives only in Secret Manager, readable by a dedicated runtime service account. GitHub Actions runs the tests on every push and deploys `main` through Workload Identity Federation, so no cloud credentials are stored in GitHub.
 
 ## 5. How you used AI, and how you checked it
 
 **What you delegated to AI**
-- *At runtime:* reading the invoices, which is the only AI step in the product.
-- *During development:* I used an AI coding assistant as a pair programmer to scaffold the FastAPI/React code, write unit tests, and draft this document from my notes.
+- *At runtime:* reading the invoices, which is the only AI step in the product. The model is instructed to **transcribe, not interpret**: copy every value exactly as printed (eras, △, commas included), never compute or correct anything, list every handwritten mark or stamp with where it sits, and name fields it found hard to read. Output is forced through a strict JSON schema, with a repair retry if it isn't valid. For text PDFs the text layer is sent alongside the image as the authoritative characters.
+- *During development:* I used an AI coding assistant as a pair programmer. I first had it turn the assignment into a step-by-step plan, including a list of the traps in each sample invoice, and reviewed that plan before any code was written. I made the architecture calls myself (one container on Cloud Run, SQLite, which model, human approval for every invoice), and had it scaffold the FastAPI/React code and unit tests, review the UI, and draft this document from my notes. Anything it produced was run against the samples and the tests before I kept it.
 
 **How you verified the output**
-- *Runtime output:* every extraction goes through the deterministic checks in §3. On top of that, `eval/run_eval.py` compares the result field by field with ground truth I typed by hand from the 12 documents. The key metric is **unsafe routes**: invoices that should need a person but were marked READY. Two fresh runs: **96/96 fields correct, 12/12 routed correctly, 0 unsafe** (after the fix below).
+- *Runtime output:* every extraction goes through the deterministic checks in §3. On top of that, `eval/run_eval.py` compares the result field by field with ground truth I typed by hand from the 12 documents. The key metric is **unsafe routes**: invoices that should need a person but were marked READY. Three fresh runs, the last one against the live Cloud Run deployment: **96/96 fields correct, 12/12 routed correctly, 0 unsafe** each time (after the fix below).
 - *Generated code:* reviewed every module, with unit tests for each normalisation and validation rule (64 tests), including the tricky cases: per-code floor rounding (6,067.2 → 6,067), negative discount lines, era dates, duplicate ordering. Two bugs were found this way: a duplicate warning wrongly flagged the *original* invoice, and a race let the UI show a document as reviewable before its checks had run.
 
 **A case where the AI got it wrong**
@@ -114,9 +116,9 @@ Constraints and how they are handled:
 
 ## 7. Cost, limits, and risk in production
 
-- **Cost per invoice:** measured **$0.006–0.007** of LLM cost (≈2,600 input tokens, mostly the page image, plus ≈1,200 output tokens of JSON). Plus reviewer time: about 30 s for a clean invoice and 2–3 min for a flagged one, versus several minutes of manual typing today. <!-- TODO: confirm a manual-entry time with real numbers if you can -->
+- **Cost per invoice:** measured **$0.006–0.007** of LLM cost (≈2,600 input tokens, mostly the page image, plus ≈1,100 output tokens of JSON). The bigger cost is reviewer time: about 30 s to confirm a clean invoice and 2–3 min for a flagged one. In the samples 7 of 12 were clean, so the average is about 1.3 min per invoice. *Assuming* manual typing takes ~4 min per invoice today (not stated by the client), 1,000 invoices go from ~67 staff hours a month to ~22.
 - **Monthly cost at 1,000 invoices per month:** LLM ≈ **$7**; retries and re-runs add a little. Cloud Run (1 vCPU, always-allocated CPU while running, scale to zero) ≈ $10–20 during business hours. Total roughly **$20–30/month**, negligible next to the staff hours saved.
-- **Processing time per invoice:** **13–14 s** for the LLM call; checks are milliseconds. With 4 parallel workers, 1,000 invoices take ≈ 1 hour, which works for a month-end batch. More workers are limited by provider rate limits, not by the app.
+- **Processing time per invoice:** **9.5 s** on Cloud Run and 13–14 s from my laptop, almost all of it the LLM call; checks are milliseconds. With 4 parallel workers, 1,000 invoices take under an hour, which works for a month-end batch. More workers are limited by provider rate limits, not by the app.
 - **Where this breaks first:** (1) the **single instance**: the in-memory mock API, SQLite and the process lock tie everything to one container; production needs Cloud SQL and DB-level uniqueness on (partner, invoice number). (2) **LLM provider rate limits and outages** at month-end: needs a queue with backoff and a fallback model. (3) **Partner-master drift**: every new supplier is a manual stop until the master is updated. (4) Unusual handwriting: mitigated by blocking on any correction mark, at the cost of more manual reviews.
 - **How you would find out if something was registered incorrectly:** every document has an audit trail (extracted values, each human edit with old/new values, approval, API response). I would add a daily reconciliation of `GET /invoices` against approved documents, track the override and edit rate per supplier and field (a rising rate means the extraction is drifting), and re-run the evaluation set whenever the model or prompt changes.
 
