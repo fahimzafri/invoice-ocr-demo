@@ -102,47 +102,6 @@ together. The key comes from Secret Manager, never from the image.
 > with the link can upload files and spend LLM credit. Set a credit limit on the OpenRouter
 > key, and delete the service after the review.
 
-### Deploy from GitHub (optional)
-
-`.github/workflows/ci-deploy.yml` runs the unit tests and the frontend build on every push, and
-deploys to Cloud Run on push to `main`. GitHub authenticates to GCP with **Workload Identity
-Federation**, so no service-account key exists anywhere. The OpenRouter key stays in Secret
-Manager only. One-time setup (run `./deploy/deploy-cloudrun.sh` once first; it creates the
-runtime service account and the secret binding):
-
-```bash
-PROJECT=$(gcloud config get-value project); NUM=$(gcloud projects describe $PROJECT --format='value(projectNumber)')
-REPO=<github-user>/<repo>
-gcloud iam service-accounts create github-deployer
-for r in run.admin cloudbuild.builds.editor artifactregistry.admin storage.admin serviceusage.serviceUsageConsumer; do
-  gcloud projects add-iam-policy-binding $PROJECT --member serviceAccount:github-deployer@$PROJECT.iam.gserviceaccount.com --role roles/$r; done
-gcloud iam service-accounts add-iam-policy-binding invoice-intake-sa@$PROJECT.iam.gserviceaccount.com \
-  --member serviceAccount:github-deployer@$PROJECT.iam.gserviceaccount.com --role roles/iam.serviceAccountUser
-gcloud iam service-accounts add-iam-policy-binding $NUM-compute@developer.gserviceaccount.com \
-  --member serviceAccount:github-deployer@$PROJECT.iam.gserviceaccount.com --role roles/iam.serviceAccountUser
-gcloud iam workload-identity-pools create github --location global
-gcloud iam workload-identity-pools providers create-oidc github --location global --workload-identity-pool github \
-  --issuer-uri https://token.actions.githubusercontent.com \
-  --attribute-mapping google.subject=assertion.sub,attribute.repository=assertion.repository \
-  --attribute-condition "assertion.repository=='$REPO'"
-gcloud iam service-accounts add-iam-policy-binding github-deployer@$PROJECT.iam.gserviceaccount.com \
-  --role roles/iam.workloadIdentityUser \
-  --member "principalSet://iam.googleapis.com/projects/$NUM/locations/global/workloadIdentityPools/github/attribute.repository/$REPO"
-echo "GCP_WORKLOAD_IDENTITY_PROVIDER=projects/$NUM/locations/global/workloadIdentityPools/github/providers/github"
-echo "GCP_DEPLOYER_SA=github-deployer@$PROJECT.iam.gserviceaccount.com"
-```
-
-Then, in the repository under *Settings → Secrets and variables → Actions*:
-
-| Name | Kind | Value |
-|---|---|---|
-| `GCP_WORKLOAD_IDENTITY_PROVIDER` | secret | printed above |
-| `GCP_DEPLOYER_SA` | secret | printed above |
-| `GCP_PROJECT_ID` | variable | your project id (deploy is skipped while unset) |
-| `GCP_REGION` | variable | optional, default `asia-northeast1` |
-| `CLOUD_RUN_SERVICE` | variable | optional, default `invoice-intake` |
-| `LLM_MODEL` | variable | optional, default `google/gemini-3.8-flash` |
-
 ## Configuration
 
 | Variable | Default | |
