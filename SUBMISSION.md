@@ -4,9 +4,10 @@
 - Submission date (YYYY-MM-DD): 2026-12-04
 - Hours actually spent: 5
 - Repository / how to run it: https://github.com/fahimzafri/invoice-ocr-demo
-  - **Live demo:** https://invoice-intake-480803210269.asia-northeast1.run.app (Google Cloud Run, Tokyo). Click *Load sample invoices*. Data resets when the service is idle, and the first visit after a quiet period takes a few seconds to start.
+  - **Live demo:** https://invoice-intake-480803210269.asia-northeast1.run.app (Google Cloud Run). Click *Load sample invoices*. Data resets when the service is idle, and the first visit after a quiet period takes a few seconds to start.
+  - **Demo video:** https://drive.google.com/file/d/1MoWglUNvixEkM8r2RJMSnoM6XAzvwEVH/view?usp=sharing
   - **Screenshots** (in case the demo is asleep or reset): [docs/screenshots](docs/screenshots/README.md)
-  - **Locally:** `cp .env.example .env` (add an OpenRouter key), then `python run.py` (or `docker compose up --build`), and open http://localhost:8000. `run.py` also starts the unmodified `accounting_api.py`. Details in README.md.
+  - **Locally:** `cp .env.example .env` (add an OpenRouter key), then `python run.py` (or `docker compose up --build`), and open http://localhost:8000. `run.py` also starts `accounting_api.py`. Details in README.md.
 
 ## 1. Understanding the request
 
